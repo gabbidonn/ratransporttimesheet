@@ -1,0 +1,52 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ra_timesheets_app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+    networks:
+      - ra_network
+    depends_on:
+      - db
+
+  web:
+    image: nginx:alpine
+    container_name: ra_timesheets_web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d
+    networks:
+      - ra_network
+    depends_on:
+      - app
+
+  db:
+    image: mysql:8.0
+    container_name: ra_timesheets_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: timesheets
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: app_password
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks:
+      - ra_network
+
+networks:
+  ra_network:
+    driver: bridge
+
+volumes:
+  dbdata:
+    driver: local
